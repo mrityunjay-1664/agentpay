@@ -1,0 +1,24 @@
+merchant: "flipkart"
+base_url: "https://www.flipkart.com"
+selectors:
+  search_results: "[data-id], ._1AtVbE"
+  product_title: "._4rR01T, .s1Q9rs, .IRpwTa"
+  product_price: "._30jeq3, .Nx9bqj"
+  product_rating: "._3LWZlK, .XQDdHH"
+  product_url: "._1fQZEK, ._2rpwqI, .CGtC98"
+  next_page: "._1LKTO3, .ge-49M"
+detail_selectors:
+  price: "._30jeq3._16Jk6d, .Nx9bqj._4b5DiR"
+  stock: "._16FRp0, ._3Ay6Sb"
+  title: "._35KyD6, .B_NuCI"
+  images: "._396cs4 img, ._2r_T1I img"
+  add_to_cart: "._2KpZ6l._2U9uOA._3v1-ww, .QqFHMw"
+rate_limit:
+  requests_per_minute: 20
+pagination:
+  type: "query_param"
+  param: "page"
+  max_pages: 10
+headers:
+  Accept-Language: "en-IN,en;q=0.9"
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"

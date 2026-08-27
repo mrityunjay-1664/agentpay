@@ -1,0 +1,24 @@
+merchant: "generic"
+base_url: ""
+selectors:
+  search_results: ".product, .item, [data-product], .product-card, .product-item"
+  product_title: "h3, h2, .title, .name, .product-title, [data-title]"
+  product_price: ".price, .cost, [data-price], .product-price, .amount"
+  product_rating: ".rating, .stars, [data-rating]"
+  product_url: "a[href*='product'], a[href*='item'], .product-link"
+  next_page: ".next, .pagination-next, a[rel='next']"
+detail_selectors:
+  price: ".price, [data-price], .product-price, .amount, .sale-price"
+  stock: ".stock, .availability, .in-stock, [data-stock]"
+  title: "h1, .product-title, .product-name, [data-title]"
+  images: ".product-image img, .gallery img, [data-image]"
+  add_to_cart: "button[type='submit'], .add-to-cart, .buy-now, [data-add-to-cart]"
+rate_limit:
+  requests_per_minute: 60
+pagination:
+  type: "query_param"
+  param: "page"
+  max_pages: 5
+headers:
+  Accept-Language: "en-IN,en;q=0.9"
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"

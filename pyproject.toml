@@ -1,0 +1,73 @@
+[project]
+name = "agentpay"
+version = "0.1.0"
+description = "Autonomous Intent-to-Checkout Commerce Agent"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
+    "langgraph-checkpoint-redis>=0.5.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "redis>=5.0",
+    "razorpay>=1.4",
+    "playwright>=1.44",
+    "httpx>=0.27",
+    "tenacity>=8.3",
+    "python-dotenv>=1.0",
+    "structlog>=24.1",
+    "pyyaml>=6.0",
+    "python-multipart>=0.0.9",
+    "bcrypt>=4.0",
+    "pyjwt>=2.8",
+    "sqlalchemy>=2.0",
+    "asyncpg>=0.29",
+    "email-validator>=2.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "pytest-mock>=3.14",
+    "ruff>=0.4.0",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+exclude = ["tests*", "scripts*", "ui*", "selectors*"]
+
+[tool.uv.sources]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "UP", "W", "C90", "ANN", "T20", "TID", "SIM", "RET", "ARG", "PTH", "ERA", "PL", "TRY", "NPY", "PD", "PER", "RUF", "FA", "FUR", "LOG", "Q", "TCH", "INT", "DTZ"]
+ignore = ["ANN101", "ANN102", "ARG001", "ARG002", "TRY003"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+strict = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]

@@ -1,0 +1,195 @@
+# Prometheus alerting rules for AgentPay
+
+groups:
+  - name: agentpay.rules
+    interval: 30s
+    rules:
+      # High-level service health
+      - alert: AgentPayDown
+        expr: up{job="agentpay-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "AgentPay API is down"
+          description: "AgentPay API has been down for more than 1 minute"
+          runbook_url: "https://github.com/your-org/agentpay/blob/main/docs/runbooks/api-down.md"
+
+      - alert: AgentPayHealthCheckFailing
+        expr: probe_success{job="blackbox-http", instance=~".*/health.*"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "AgentPay health check failing"
+          description: "Health endpoint {{ $labels.instance }} is failing"
+
+      # API performance
+      - alert: AgentPayHighLatency
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="agentpay-app"}[5m])) by (le, handler)) > 2
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "High API latency (p95 > 2s)"
+          description: "API handler {{ $labels.handler }} has p95 latency of {{ $value }}s"
+
+      - alert: AgentPayHighErrorRate
+        expr: sum(rate(http_requests_total{job="agentpay-app", status=~"5.."}[5m])) / sum(rate(http_requests_total{job="agentpay-app"}[5m])) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "High API error rate (>5%)"
+          description: "Error rate is {{ $value | humanizePercentage }} for the last 3 minutes"
+
+      # Rate limiting
+      - alert: AgentPayRateLimitExceeded
+        expr: increase(http_requests_total{job="agentpay-app", status="429"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "High rate limit hits"
+          description: "{{ $value }} requests rate limited in last 5 minutes"
+
+      # Redis health
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          team: infra
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance has been down for more than 30 seconds"
+
+      - alert: RedisHighMemoryUsage
+        expr: (redis_memory_used_bytes / redis_memory_max_bytes) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          team: infra
+        annotations:
+          summary: "Redis memory usage high (>85%)"
+          description: "Redis memory usage is {{ $value | humanizePercentage }}"
+
+      # Payment-specific alerts
+      - alert: PaymentWebhookFailures
+        expr: increase(webhook_failures_total[5m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Payment webhook failures spike"
+          description: "{{ $value }} webhook failures in last 5 minutes"
+
+      - alert: PaymentLinkCreationFailures
+        expr: increase(payment_link_creation_failures_total[5m]) > 3
+        for: 2m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Payment link creation failures"
+          description: "{{ $value }} payment link creation failures in last 5 minutes"
+
+      - alert: SettlementReconciliationFailures
+        expr: increase(reconciliation_failures_total[1h]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Settlement reconciliation failed"
+          description: "Daily reconciliation job reported failures"
+
+      - alert: HighPendingOrders
+        expr: orders_pending_total > 100
+        for: 15m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "High number of pending orders"
+          description: "{{ $value }} orders stuck in pending state for >15 minutes"
+
+      # Merchant API health
+      - alert: MerchantAdapterDown
+        expr: up{job=~"merchant-.*"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Merchant adapter {{ $labels.job }} is down"
+          description: "Merchant adapter {{ $labels.job }} has been down for 2 minutes"
+
+      - alert: MerchantAPIHighLatency
+        expr: histogram_quantile(0.95, sum(rate(merchant_api_request_duration_seconds_bucket[5m])) by (le, merchant)) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Merchant API high latency"
+          description: "Merchant {{ $labels.merchant }} API p95 latency is {{ $value }}s"
+
+      # Reconciliation job
+      - alert: ReconciliationJobFailed
+        expr: reconciliation_job_success == 0
+        for: 0m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Daily reconciliation job failed"
+          description: "Scheduled reconciliation job did not complete successfully"
+
+      - alert: ReconciliationDiscrepancyFound
+        expr: reconciliation_discrepancies_total > 0
+        for: 0m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Reconciliation found discrepancies"
+          description: "{{ $value }} discrepancies found between Razorpay and merchant orders"
+
+      # Resource exhaustion
+      - alert: HighMemoryUsage
+        expr: (container_memory_usage_bytes / container_spec_memory_limit_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          team: infra
+        annotations:
+          summary: "Container memory usage >90%"
+          description: "Container {{ $labels.container }} memory usage is {{ $value | humanizePercentage }}"
+
+      - alert: HighCPUUsage
+        expr: (sum(rate(container_cpu_usage_seconds_total[5m])) by (container) / container_spec_cpu_quota / container_spec_cpu_period) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          team: infra
+        annotations:
+          summary: "Container CPU usage >90%"
+          description: "Container {{ $labels.container }} CPU usage is {{ $value | humanizePercentage }}"
+
+      # Disk space
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: infra
+        annotations:
+          summary: "Disk space low (<10% free)"
+          description: "Filesystem {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free"
